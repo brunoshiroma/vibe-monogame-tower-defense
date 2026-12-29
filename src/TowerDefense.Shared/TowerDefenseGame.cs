@@ -27,8 +27,11 @@ public class TowerDefenseGame : Game
     float _scale = 1f;
     Vector2 _offset;
     float _saveTimer;
+    string _preferencesPath;
 
     public City City;
+    public GamePreferences Preferences { get; private set; } = new();
+    public bool HasSave { get; private set; }
     public bool KeyPressed(Keys k) => _kb.IsKeyDown(k) && _prevKb.IsKeyUp(k);
 
     public TowerDefenseGame()
@@ -42,7 +45,7 @@ public class TowerDefenseGame : Game
         IsMouseVisible = true;
         Window.AllowUserResizing = true;
         Window.Title = "Tower Defense - Reino das Barreiras";
-        Exiting += (_, _) => SaveStore.Save(City);
+        Exiting += (_, _) => { if (HasSave) SaveStore.Save(City); };
     }
 
     public void Go(Screen s) => _next = s;
@@ -63,11 +66,30 @@ public class TowerDefenseGame : Game
             string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TowerDefense");
             Directory.CreateDirectory(dir);
             SaveStore.Path = Path.Combine(dir, "save.json");
+            _preferencesPath = Path.Combine(dir, "settings.json");
         }
-        catch { SaveStore.Path = null; }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            SaveStore.Path = null;
+            _preferencesPath = null;
+        }
+        Preferences = GamePreferences.Load(_preferencesPath);
+        HasSave = SaveStore.Path != null && File.Exists(SaveStore.Path);
         City = SaveStore.Load();
-        _screen = new CityScreen(this);
+        _screen = new MainMenuScreen(this);
     }
+
+    public void SavePreferences() => Preferences.Save(_preferencesPath);
+
+    public void StartNewGame()
+    {
+        City = new City();
+        SaveStore.Save(City);
+        HasSave = SaveStore.Path != null && File.Exists(SaveStore.Path);
+        Go(new CityScreen(this));
+    }
+
+    public void ContinueGame() => Go(new CityScreen(this));
 
     Vector2 ToVirtual(Vector2 p) => (p - _offset) / _scale;
 
@@ -97,7 +119,7 @@ public class TowerDefenseGame : Game
         _screen.Frame(_ui);
 
         _saveTimer += dt;
-        if (_saveTimer > 10f) { _saveTimer = 0; SaveStore.Save(City); }
+        if (HasSave && _saveTimer > 10f) { _saveTimer = 0; SaveStore.Save(City); }
         base.Update(gameTime);
     }
 
