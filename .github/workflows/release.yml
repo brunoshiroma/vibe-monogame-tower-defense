@@ -1,0 +1,98 @@
+name: Tagged release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: read
+
+jobs:
+  desktop:
+    name: Publish desktop (${{ matrix.rid }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        rid:
+          - linux-x64
+          - linux-arm64
+          - win-x64
+          - win-arm64
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 8.0.x
+
+      - name: Publish desktop
+        run: dotnet publish src/TowerDefense.Desktop/TowerDefense.Desktop.csproj --configuration Release --runtime ${{ matrix.rid }} --self-contained true --output publish/${{ matrix.rid }}
+
+      - name: Archive desktop publish
+        run: python3 -c "import shutil; shutil.make_archive('TowerDefense-${{ matrix.rid }}', 'zip', root_dir='publish/${{ matrix.rid }}')"
+
+      - name: Upload desktop artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: desktop-${{ matrix.rid }}
+          path: TowerDefense-${{ matrix.rid }}.zip
+          if-no-files-found: error
+
+  android:
+    name: Publish Android APK
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Set up .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: 10.0.x
+
+      - name: Install Android workload and SDK dependencies
+        run: make setup-android
+
+      - name: Build Android APK
+        run: make android
+
+      - name: Stage Android artifact
+        run: |
+          mkdir -p release-assets
+          cp src/TowerDefense.Android/bin/Release/net10.0-android/com.brunoshiroma.towerdefense-Signed.apk release-assets/TowerDefense-android.apk
+
+      - name: Upload Android artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: android
+          path: release-assets/TowerDefense-android.apk
+          if-no-files-found: error
+
+  release:
+    name: Create GitHub release
+    runs-on: ubuntu-latest
+    needs:
+      - desktop
+      - android
+    permissions:
+      contents: write
+    steps:
+      - name: Download build artifacts
+        uses: actions/download-artifact@v4
+        with:
+          path: release-assets
+
+      - name: Create release and upload binaries
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mapfile -d '' assets < <(find release-assets -type f \( -name '*.zip' -o -name '*.apk' \) -print0)
+          if [ "${#assets[@]}" -ne 5 ]; then
+            echo "Expected four desktop archives and one Android APK; found ${#assets[@]} files."
+            exit 1
+          fi
+          gh release create "$GITHUB_REF_NAME" "${assets[@]}" --title "$GITHUB_REF_NAME" --generate-notes
