@@ -11,6 +11,7 @@ Jogo de tower defense feito com MonoGame. Os inimigos atravessam o mapa por cami
 - Cidade com construções que liberam torres e melhoram dano, alcance, cadência e recursos iniciais.
 - Menu inicial para continuar o progresso salvo ou começar um novo jogo.
 - Opções de som, vibração e idioma (pt-br, en, es), armazenadas nas configurações locais.
+- Efeitos sonoros próprios para ataques das torres, impactos e chegada de inimigos à base, com vibração correspondente no Android ou em controles compatíveis no Desktop. Som e vibração podem ser ativados separadamente.
 - Salvamento automático do progresso em `save.json`; preferências em `settings.json`, ambos em `LocalApplicationData`.
 
 ## Tecnologias
@@ -20,7 +21,7 @@ Jogo de tower defense feito com MonoGame. Os inimigos atravessam o mapa por cami
 - **Android SDK e Java SDK (JDK)**: dependências necessárias para compilar a versão Android; o workload .NET para Android pode instalá-las.
 - **Make**: atalhos para compilar, executar e limpar os projetos.
 
-Não é necessário baixar assets ou configurar um pipeline de conteúdo: a fonte bitmap e os elementos gráficos são desenhados pelo próprio código.
+Não é necessário baixar assets ou configurar um pipeline de conteúdo: a fonte bitmap, os elementos gráficos e os efeitos sonoros são gerados pelo próprio código.
 
 ## Estrutura do projeto
 

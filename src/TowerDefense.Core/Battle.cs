@@ -29,6 +29,10 @@ public sealed class Battle
     public BattleState State = BattleState.Playing;
     public int Kills;
 
+    public event Action<TowerType> TowerFired;
+    public event Action EnemyHit;
+    public event Action EnemyReachedGoal;
+
     readonly Random _rng;
     readonly Queue<EnemyType> _queue = new();
     float _spawnTimer;
@@ -311,6 +315,7 @@ public sealed class Battle
                 {
                     Lives -= e.Def.Leak;
                     e.Alive = false;
+                    EnemyReachedGoal?.Invoke();
                     continue;
                 }
             }
@@ -356,6 +361,7 @@ public sealed class Battle
                 Damage = TowerDamage(t), Splash = t.Def.Splash, Slow = TowerSlow(t),
                 Color = t.Def.Color,
             });
+            TowerFired?.Invoke(t.Def.Type);
         }
     }
 
@@ -385,6 +391,7 @@ public sealed class Battle
     void Hit(Enemy e, Projectile p)
     {
         e.Hp -= p.Damage;
+        EnemyHit?.Invoke();
         if (p.Slow > 0) { e.SlowFactor = e.SlowTime > 0 ? Math.Max(e.SlowFactor, p.Slow) : p.Slow; e.SlowTime = 1.5f; }
         if (e.Hp <= 0 && e.Alive)
         {

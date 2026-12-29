@@ -29,14 +29,17 @@ public class TowerDefenseGame : Game
     Vector2 _offset;
     float _saveTimer;
     string _preferencesPath;
+    readonly Action<int, int> _vibrate;
 
     public City City;
     public GamePreferences Preferences { get; private set; } = new();
+    public BattleFeedback Feedback { get; private set; }
     public bool HasSave { get; private set; }
     public bool KeyPressed(Keys k) => _kb.IsKeyDown(k) && _prevKb.IsKeyUp(k);
 
-    public TowerDefenseGame()
+    public TowerDefenseGame(Action<int, int> vibrate = null)
     {
+        _vibrate = vibrate;
         _gdm = new GraphicsDeviceManager(this)
         {
             PreferredBackBufferWidth = Gfx.W,
@@ -75,6 +78,7 @@ public class TowerDefenseGame : Game
             _preferencesPath = null;
         }
         Preferences = GamePreferences.Load(_preferencesPath);
+        Feedback = new BattleFeedback(Preferences, _vibrate);
         HasSave = SaveStore.Path != null && File.Exists(SaveStore.Path);
         City = SaveStore.Load();
         _screen = new MainMenuScreen(this);
@@ -104,6 +108,7 @@ public class TowerDefenseGame : Game
     protected override void Update(GameTime gameTime)
     {
         float dt = Math.Min((float)gameTime.ElapsedGameTime.TotalSeconds, 0.05f);
+        Feedback.Update(dt, IsActive);
         if (_next != null) { _screen = _next; _next = null; }
 
         _prevKb = _kb;
@@ -124,6 +129,12 @@ public class TowerDefenseGame : Game
         _saveTimer += dt;
         if (HasSave && _saveTimer > 10f) { _saveTimer = 0; SaveStore.Save(City); }
         base.Update(gameTime);
+    }
+
+    protected override void UnloadContent()
+    {
+        Feedback?.Dispose();
+        base.UnloadContent();
     }
 
     protected override void Draw(GameTime gameTime)

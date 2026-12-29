@@ -99,6 +99,71 @@ public class CoreTests
         Assert.Equal(Battle.StartLives, defended.Lives);
     }
 
+    [Theory]
+    [InlineData(TowerType.Arrow)]
+    [InlineData(TowerType.Cannon)]
+    [InlineData(TowerType.Frost)]
+    public void FiringEventIdentifiesAttackingTower(TowerType type)
+    {
+        var battle = NewBattle();
+        var spawn = battle.Map.Spawn;
+        battle.Towers.Add(new Tower { X = spawn.X + 1, Y = spawn.Y, Def = TowerDef.Get(type) });
+        battle.Enemies.Add(new Enemy
+        {
+            Def = EnemyDef.Get(EnemyType.Grunt),
+            Pos = new System.Numerics.Vector2(spawn.X + 0.5f, spawn.Y + 0.5f),
+            Hp = 100, SpeedMul = 0,
+        });
+        var shots = new List<TowerType>();
+        battle.TowerFired += shots.Add;
+
+        battle.Update(0.01f);
+        battle.Update(0.01f);
+
+        Assert.Equal(new[] { type }, shots);
+    }
+
+    [Fact]
+    public void ImpactEventsOnlyReportEnemiesActuallyHit()
+    {
+        var battle = NewBattle();
+        var spawn = battle.Map.Spawn;
+        var pos = new System.Numerics.Vector2(spawn.X + 0.5f, spawn.Y + 0.5f);
+        for (int i = 0; i < 2; i++)
+            battle.Enemies.Add(new Enemy { Def = EnemyDef.Get(EnemyType.Grunt), Pos = pos, Hp = 100, SpeedMul = 0 });
+        battle.Projectiles.Add(new Projectile { Pos = pos, LastTarget = pos, Splash = 1, Damage = 10 });
+        battle.Projectiles.Add(new Projectile { Pos = pos, LastTarget = pos, Damage = 10 });
+        int hits = 0;
+        battle.EnemyHit += () => hits++;
+
+        battle.Update(0);
+        battle.Update(0);
+
+        Assert.Equal(2, hits);
+        Assert.All(battle.Enemies, enemy => Assert.Equal(90, enemy.Hp));
+    }
+
+    [Fact]
+    public void ReachingGoalReportsLeakOnce()
+    {
+        var battle = NewBattle();
+        var goal = battle.Map.Goal;
+        battle.Enemies.Add(new Enemy
+        {
+            Def = EnemyDef.Get(EnemyType.Tank),
+            Pos = new System.Numerics.Vector2(goal.X + 0.5f, goal.Y + 0.5f),
+            Hp = 100,
+        });
+        int leaks = 0;
+        battle.EnemyReachedGoal += () => leaks++;
+
+        battle.Update(0);
+        battle.Update(0);
+
+        Assert.Equal(1, leaks);
+        Assert.Equal(Battle.StartLives - EnemyDef.Get(EnemyType.Tank).Leak, battle.Lives);
+    }
+
     [Fact]
     public void HarvestGivesResourcesAndFreesCell()
     {

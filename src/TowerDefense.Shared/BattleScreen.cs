@@ -30,6 +30,15 @@ public sealed class BattleScreen : Screen
         _biome = biome;
         _def = BiomeDef.Get(biome);
         _b = new Battle(biome, bonuses, Environment.TickCount & 0xFFFF);
+        _b.TowerFired += type => G.Feedback.Queue(type switch
+        {
+            TowerType.Arrow => BattleSound.Arrow,
+            TowerType.Cannon => BattleSound.Cannon,
+            TowerType.Frost => BattleSound.Frost,
+            _ => throw new InvalidOperationException($"Unexpected attacking tower: {type}"),
+        });
+        _b.EnemyHit += () => G.Feedback.Queue(BattleSound.Hit);
+        _b.EnemyReachedGoal += () => G.Feedback.Queue(BattleSound.Goal);
     }
 
     public override Color Background => Gfx.Hex(_def.Ground) * 0.6f;
@@ -42,6 +51,7 @@ public sealed class BattleScreen : Screen
         _time += dt;
         if (_msgTtl > 0) _msgTtl -= dt;
         _b.Update(dt * _speed);
+        G.Feedback.PlayQueued(G.IsActive);
         if (_sel != null && !_b.Towers.Contains(_sel)) _sel = null;
     }
 
