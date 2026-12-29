@@ -158,4 +158,4 @@ Os testes das regras do Core estão em `tests/TowerDefense.Tests` e podem ser ex
 dotnet test tests/TowerDefense.Tests/TowerDefense.Tests.csproj --configuration Release
 ```
 
-Pull requests executam os testes e builds Desktop/Android no GitHub Actions. Ao enviar uma tag começando com `v` (por exemplo, `v1.0.0`), o workflow cria uma release com pacotes para Linux x64/ARM64, Windows x64/ARM64 e Android. Os pacotes nativos SDL/OpenAL usados pelo Desktop incluem as arquiteturas x64 e ARM64.
+Pull requests executam os testes e builds Desktop/Android no GitHub Actions. Ao enviar uma tag começando com `v` (por exemplo, `v1.0.0`), o workflow cria uma release (ou usa a já existente para a tag) com pacotes para Linux x64/ARM64, Windows x64/ARM64 e Android. Os pacotes nativos SDL/OpenAL usados pelo Desktop incluem as arquiteturas x64 e ARM64.
