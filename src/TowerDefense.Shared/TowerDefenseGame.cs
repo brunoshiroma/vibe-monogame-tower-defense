@@ -1,0 +1,115 @@
+using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
+using Microsoft.Xna.Framework.Input;
+using Microsoft.Xna.Framework.Input.Touch;
+using TowerDefense.Core;
+
+namespace TowerDefense;
+
+public abstract class Screen
+{
+    protected readonly TowerDefenseGame G;
+    protected Screen(TowerDefenseGame g) { G = g; }
+    public virtual void Update(float dt) { }
+    public abstract void Frame(Ui ui);
+    public virtual void Back() { }
+    public virtual Color Background => new Color(20, 24, 32);
+}
+
+public class TowerDefenseGame : Game
+{
+    readonly GraphicsDeviceManager _gdm;
+    Gfx _gfx;
+    readonly Ui _ui = new();
+    readonly Pointer _ptr = new();
+    Screen _screen, _next;
+    KeyboardState _kb, _prevKb;
+    float _scale = 1f;
+    Vector2 _offset;
+    float _saveTimer;
+
+    public City City;
+    public bool KeyPressed(Keys k) => _kb.IsKeyDown(k) && _prevKb.IsKeyUp(k);
+
+    public TowerDefenseGame()
+    {
+        _gdm = new GraphicsDeviceManager(this)
+        {
+            PreferredBackBufferWidth = Gfx.W,
+            PreferredBackBufferHeight = Gfx.H,
+            SupportedOrientations = DisplayOrientation.LandscapeLeft | DisplayOrientation.LandscapeRight,
+        };
+        IsMouseVisible = true;
+        Window.AllowUserResizing = true;
+        Window.Title = "Tower Defense - Reino das Barreiras";
+        Exiting += (_, _) => SaveStore.Save(City);
+    }
+
+    public void Go(Screen s) => _next = s;
+
+    protected override void Initialize()
+    {
+        TouchPanel.EnabledGestures = GestureType.None;
+        base.Initialize();
+    }
+
+    protected override void LoadContent()
+    {
+        _gfx = new Gfx(GraphicsDevice);
+        _ui.G = _gfx;
+        _ui.P = _ptr;
+        try
+        {
+            string dir = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "TowerDefense");
+            Directory.CreateDirectory(dir);
+            SaveStore.Path = Path.Combine(dir, "save.json");
+        }
+        catch { SaveStore.Path = null; }
+        City = SaveStore.Load();
+        _screen = new CityScreen(this);
+    }
+
+    Vector2 ToVirtual(Vector2 p) => (p - _offset) / _scale;
+
+    void UpdateView()
+    {
+        var vp = GraphicsDevice.Viewport;
+        _scale = Math.Min(vp.Width / (float)Gfx.W, vp.Height / (float)Gfx.H);
+        _offset = new Vector2((vp.Width - Gfx.W * _scale) / 2f, (vp.Height - Gfx.H * _scale) / 2f);
+    }
+
+    protected override void Update(GameTime gameTime)
+    {
+        float dt = Math.Min((float)gameTime.ElapsedGameTime.TotalSeconds, 0.05f);
+        if (_next != null) { _screen = _next; _next = null; }
+
+        _prevKb = _kb;
+        _kb = Keyboard.GetState();
+        UpdateView();
+        _ptr.Update(ToVirtual);
+
+        if (KeyPressed(Keys.Escape) || GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed && _prevKb.IsKeyUp(Keys.Escape))
+            _screen.Back();
+
+        _ui.Drawing = false;
+        _ui.Consumed = false;
+        _screen.Update(dt);
+        _screen.Frame(_ui);
+
+        _saveTimer += dt;
+        if (_saveTimer > 10f) { _saveTimer = 0; SaveStore.Save(City); }
+        base.Update(gameTime);
+    }
+
+    protected override void Draw(GameTime gameTime)
+    {
+        GraphicsDevice.Clear(Color.Black);
+        var m = Matrix.CreateScale(_scale, _scale, 1f) * Matrix.CreateTranslation(_offset.X, _offset.Y, 0f);
+        _gfx.Sb.Begin(SpriteSortMode.Deferred, BlendState.AlphaBlend, SamplerState.PointClamp, null, null, null, m);
+        _gfx.Rect(0, 0, Gfx.W, Gfx.H, _screen.Background);
+        _ui.Drawing = true;
+        _screen.Frame(_ui);
+        _gfx.Sb.End();
+        base.Draw(gameTime);
+    }
+}

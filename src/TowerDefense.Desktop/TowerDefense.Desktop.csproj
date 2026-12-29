@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net8.0</TargetFramework>
+    <RollForward>Major</RollForward>
+    <Nullable>disable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <AssemblyName>TowerDefense</AssemblyName>
+    <RootNamespace>TowerDefense</RootNamespace>
+    <PublishReadyToRun>false</PublishReadyToRun>
+    <TieredPGO>true</TieredPGO>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.4" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="..\TowerDefense.Shared\**\*.cs" LinkBase="Shared" />
+    <ProjectReference Include="..\TowerDefense.Core\TowerDefense.Core.csproj" />
+  </ItemGroup>
+</Project>
