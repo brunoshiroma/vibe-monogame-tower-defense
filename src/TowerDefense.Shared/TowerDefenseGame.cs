@@ -24,6 +24,7 @@ public class TowerDefenseGame : Game
     readonly Pointer _ptr = new();
     Screen _screen, _next;
     KeyboardState _kb, _prevKb;
+    bool _prevPadBack;
     float _scale = 1f;
     Vector2 _offset;
     float _saveTimer;
@@ -110,8 +111,10 @@ public class TowerDefenseGame : Game
         UpdateView();
         _ptr.Update(ToVirtual);
 
-        if (KeyPressed(Keys.Escape) || GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed && _prevKb.IsKeyUp(Keys.Escape))
+        bool padBack = GamePad.GetState(PlayerIndex.One).Buttons.Back == ButtonState.Pressed;
+        if (KeyPressed(Keys.Escape) || padBack && !_prevPadBack)
             _screen.Back();
+        _prevPadBack = padBack;
 
         _ui.Drawing = false;
         _ui.Consumed = false;

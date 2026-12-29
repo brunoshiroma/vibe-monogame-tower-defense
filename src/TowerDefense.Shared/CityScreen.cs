@@ -44,9 +44,9 @@ public sealed class CityScreen : Screen
         {
             g.Rect(0, 0, Gfx.W, 60, Ui.Panel);
             g.Text("CIDADE", 16, 18, 3, Ui.Gold, true);
-            for (int i = 0; i < 4; i++)
+            for (int i = 0; i < stock.V.Length; i++)
             {
-                float x = 190 + i * 140;
+                float x = 190 + i * 110;
                 ui.Icon((Res)i, x, 18, 24);
                 g.Text(stock.V[i].ToString(), x + 32, 22, 2, Color.White, true);
             }

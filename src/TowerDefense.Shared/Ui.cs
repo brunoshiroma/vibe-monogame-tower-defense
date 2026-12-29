@@ -53,8 +53,8 @@ public sealed class Ui
     public static readonly Color Green = new Color(46, 125, 50);
     public static readonly Color Gold = Gfx.Hex(0xFFD54F);
 
-    public static readonly uint[] ResColors = { 0xFFD54F, 0x8D6E43, 0xB0B0B0, 0x81D4FA };
-    public static readonly string[] ResNames = { "OURO", "MADEIRA", "PEDRA", "METAL" };
+    public static readonly uint[] ResColors = { 0xFFD54F, 0x8D6E43, 0xB0B0B0, 0x81D4FA, 0xCE93D8 };
+    public static readonly string[] ResNames = { "OURO", "MADEIRA", "PEDRA", "METAL", "ESSENCIA" };
 
     public bool Clicked(Rectangle r) => !Drawing && !Consumed && P.Pressed && r.Contains(P.Pos);
 
@@ -93,6 +93,13 @@ public sealed class Ui
                 G.Circle(new Vector2(x + size / 2f, y + size / 2f), size / 2f, c);
                 G.Circle(new Vector2(x + size * 0.4f, y + size * 0.4f), size / 5f, Color.Lerp(c, Color.White, 0.4f));
                 break;
+            case Res.Essence:
+                G.Line(new Vector2(x + size / 2f, y), new Vector2(x + size, y + size / 2f), size / 4f, c);
+                G.Line(new Vector2(x + size, y + size / 2f), new Vector2(x + size / 2f, y + size), size / 4f, c);
+                G.Line(new Vector2(x + size / 2f, y + size), new Vector2(x, y + size / 2f), size / 4f, c);
+                G.Line(new Vector2(x, y + size / 2f), new Vector2(x + size / 2f, y), size / 4f, c);
+                G.Circle(new Vector2(x + size / 2f, y + size / 2f), size / 4f, Color.Lerp(c, Color.White, 0.4f));
+                break;
             default:
                 G.Rect(x + size * 0.1f, y + size * 0.1f, size * 0.8f, size * 0.8f, c);
                 G.Rect(x + size * 0.1f, y + size * 0.1f, size * 0.8f, size * 0.2f, Color.Lerp(c, Color.White, 0.5f));
@@ -103,7 +110,7 @@ public sealed class Ui
     public static int CostWidth(Resources cost, int scale)
     {
         int w = 0;
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < cost.V.Length; i++)
             if (cost.V[i] > 0) w += 7 * scale + 2 + Gfx.TextWidth(cost.V[i].ToString(), scale) + 8;
         return w > 0 ? w - 8 : 0;
     }
@@ -111,7 +118,7 @@ public sealed class Ui
     /// <summary>Draws "[icon]n" entries; amounts the player cannot afford are red.</summary>
     public void Cost(Resources cost, Resources have, float x, float y, int scale)
     {
-        for (int i = 0; i < 4; i++)
+        for (int i = 0; i < cost.V.Length; i++)
         {
             if (cost.V[i] <= 0) continue;
             Icon((Res)i, x, y, 7 * scale);

@@ -23,6 +23,12 @@ public sealed class Tower
     public Vector2 Center => new Vector2(X + 0.5f, Y + 0.5f);
 }
 
+public sealed class Villager
+{
+    public ResourceNode Target;
+    public float Cooldown;
+}
+
 public sealed class Enemy
 {
     public EnemyDef Def;
@@ -132,14 +138,16 @@ public sealed class GameMap
     }
 
     /// <summary>Best neighbour cell for an enemy standing at (x, y), or the same cell if none is better.</summary>
-    public (int X, int Y) NextCell(int x, int y)
+    public (int X, int Y) NextCell(int x, int y) => NextCell(x, y, Field);
+
+    public (int X, int Y) NextCell(int x, int y, float[,] field)
     {
         var best = (x, y);
-        float bd = Field[x, y];
+        float bd = field[x, y];
         foreach (var (dx, dy) in Dirs)
         {
             if (!CanStep(x, y, dx, dy)) continue;
-            float d = Field[x + dx, y + dy];
+            float d = field[x + dx, y + dy];
             if (d < bd) { bd = d; best = (x + dx, y + dy); }
         }
         return best;

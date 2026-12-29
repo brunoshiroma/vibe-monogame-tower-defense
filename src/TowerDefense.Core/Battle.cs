@@ -10,15 +10,19 @@ public sealed class Battle
 {
     public const int TotalWaves = 10;
     public const int StartLives = 20;
+    public const int VillagerEssenceCost = 3;
+    public const float VillagerHarvestInterval = 1.5f;
 
     public readonly BiomeDef Biome;
     public readonly CityBonuses Bonuses;
     public readonly GameMap Map;
     public readonly Resources Stock;
     public readonly List<Tower> Towers = new();
+    public readonly List<Villager> Villagers = new();
     public readonly List<Enemy> Enemies = new();
     public readonly List<Projectile> Projectiles = new();
     public readonly List<FloatingText> Texts = new();
+    readonly Queue<ResourceNode> _collectionQueue = new();
 
     public int Wave;
     public int Lives = StartLives;
@@ -44,6 +48,54 @@ public sealed class Battle
     public bool WaveInProgress => _queue.Count > 0 || Enemies.Count > 0;
     public bool CanStartWave => State == BattleState.Playing && Wave < TotalWaves;
     public int PendingSpawns => _queue.Count;
+    public int AvailableVillagers => Villagers.Count(v => v.Target == null);
+    public int QueuedCollectionCount => _collectionQueue.Count;
+    public IEnumerable<ResourceNode> QueuedCollection => _collectionQueue;
+    public bool CanHireVillager => State == BattleState.Playing && Stock.Essence >= VillagerEssenceCost;
+
+    public bool HireVillager()
+    {
+        if (!CanHireVillager) return false;
+        Stock.Essence -= VillagerEssenceCost;
+        Villagers.Add(new Villager());
+        return true;
+    }
+
+    public bool QueueCollection(int x, int y)
+    {
+        if (!GameMap.InBounds(x, y)) return false;
+        var node = Map.Nodes[x, y];
+        if (node == null || _collectionQueue.Contains(node) || Villagers.Any(v => v.Target == node)) return false;
+        _collectionQueue.Enqueue(node);
+        AssignQueuedVillagers();
+        return true;
+    }
+
+    void AssignQueuedVillagers()
+    {
+        foreach (var villager in Villagers)
+        {
+            if (villager.Target != null) continue;
+            while (_collectionQueue.Count > 0)
+            {
+                var node = _collectionQueue.Dequeue();
+                if (Map.Nodes[node.X, node.Y] != node || Villagers.Any(v => v.Target == node)) continue;
+                villager.Target = node;
+                villager.Cooldown = 0.5f;
+                break;
+            }
+        }
+    }
+
+    public bool AssignVillager(ResourceNode node)
+    {
+        if (node == null || !GameMap.InBounds(node.X, node.Y) || Map.Nodes[node.X, node.Y] != node) return false;
+        var villager = Villagers.FirstOrDefault(v => v.Target == null);
+        if (villager == null) return false;
+        villager.Target = node;
+        villager.Cooldown = 0.5f;
+        return true;
+    }
 
     public void StartWave()
     {
@@ -120,6 +172,39 @@ public sealed class Battle
         return BuildResult.Ok;
     }
 
+    public BuildResult PreviewBuild(TowerType type, int x, int y, out List<(int X, int Y)> route)
+    {
+        route = new List<(int X, int Y)>();
+        var result = CheckBuild(type, x, y);
+        if (result != BuildResult.Ok) return result;
+
+        var tmp = new Tower { X = x, Y = y, Def = TowerDef.Get(type) };
+        Map.Towers[x, y] = tmp;
+        try
+        {
+            var field = Map.ComputeField();
+            var cell = Map.Spawn;
+            route.Add(cell);
+            for (int i = 0; i < GameMap.Width * GameMap.Height && cell != Map.Goal; i++)
+            {
+                var next = Map.NextCell(cell.X, cell.Y, field);
+                if (next == cell)
+                {
+                    route.Clear();
+                    break;
+                }
+                cell = next;
+                route.Add(cell);
+            }
+            if (cell != Map.Goal) route.Clear();
+        }
+        finally
+        {
+            Map.Towers[x, y] = null;
+        }
+        return route.Count > 0 ? BuildResult.Ok : BuildResult.Blocks;
+    }
+
     public BuildResult Build(TowerType type, int x, int y)
     {
         var r = CheckBuild(type, x, y);
@@ -147,17 +232,22 @@ public sealed class Battle
         if (!GameMap.InBounds(x, y)) return false;
         var n = Map.Nodes[x, y];
         if (n == null) return false;
+        Harvest(n);
+        return true;
+    }
+
+    void Harvest(ResourceNode n)
+    {
         n.Hits--;
         int gain = 1;
         if (n.Hits <= 0)
         {
             gain = Math.Max(1, n.Yield - 2);
-            Map.Nodes[x, y] = null;
+            Map.Nodes[n.X, n.Y] = null;
             Map.RecomputeField();
         }
         Stock[n.Resource] += gain;
-        Texts.Add(new FloatingText { Pos = new Vector2(x + 0.5f, y), Text = "+" + gain, Color = 0xFFFFFF });
-        return true;
+        Texts.Add(new FloatingText { Pos = new Vector2(n.X + 0.5f, n.Y), Text = "+" + gain, Color = 0xFFFFFF });
     }
 
     // ---- Simulation ----
@@ -173,6 +263,7 @@ public sealed class Battle
         }
 
         UpdateEnemies(dt);
+        UpdateVillagers(dt);
         UpdateTowers(dt);
         UpdateProjectiles(dt);
 
@@ -183,6 +274,27 @@ public sealed class Battle
 
         if (Lives <= 0) { Lives = 0; State = BattleState.Lost; }
         else if (Wave >= TotalWaves && !WaveInProgress) State = BattleState.Won;
+    }
+
+    void UpdateVillagers(float dt)
+    {
+        AssignQueuedVillagers();
+        foreach (var villager in Villagers)
+        {
+            if (villager.Target == null) continue;
+            var target = villager.Target;
+            if (Map.Nodes[target.X, target.Y] != target)
+            {
+                villager.Target = null;
+                continue;
+            }
+            villager.Cooldown -= dt;
+            if (villager.Cooldown > 0) continue;
+            Harvest(target);
+            villager.Cooldown = VillagerHarvestInterval;
+            if (Map.Nodes[target.X, target.Y] != target) villager.Target = null;
+        }
+        AssignQueuedVillagers();
     }
 
     void UpdateEnemies(float dt)
@@ -279,7 +391,9 @@ public sealed class Battle
             e.Alive = false;
             Kills++;
             Stock.Gold += e.Bounty;
+            Stock.Essence += e.Def.EssenceBounty;
             Texts.Add(new FloatingText { Pos = e.Pos, Text = "+" + e.Bounty, Color = 0xFFD54F });
+            Texts.Add(new FloatingText { Pos = e.Pos + new Vector2(0, -0.3f), Text = "+" + e.Def.EssenceBounty, Color = 0xCE93D8 });
         }
     }
 }

@@ -83,6 +83,8 @@ public sealed class City
         chest = WarChest();
         Stock.Gold -= chest;
         b.StartGold += chest;
+        b.StartResources.Essence = Stock.Essence;
+        Stock.Essence = 0;
         return b;
     }
 
@@ -93,6 +95,7 @@ public sealed class City
         Stock.Wood += (int)(leftovers.Wood * resKeep);
         Stock.Stone += (int)(leftovers.Stone * resKeep);
         Stock.Metal += (int)(leftovers.Metal * resKeep);
+        Stock.Essence += (int)(leftovers.Essence * resKeep);
         Stock.Gold += (int)(leftovers.Gold * goldKeep);
         if (won)
         {
@@ -112,7 +115,11 @@ public sealed class City
         var d = JsonSerializer.Deserialize<SaveData>(json);
         if (d == null) return city;
         if (d.Levels?.Length == BuildingCount) city.Levels = d.Levels;
-        if (d.Stock?.Length == 4) city.Stock.V = d.Stock;
+        if (d.Stock?.Length is 4 or 5)
+        {
+            city.Stock = new Resources();
+            Array.Copy(d.Stock, city.Stock.V, d.Stock.Length);
+        }
         city.Citizens = Math.Max(1f, d.Citizens);
         if (d.Completed?.Length == city.Completed.Length) city.Completed = d.Completed;
         return city;

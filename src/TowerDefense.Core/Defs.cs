@@ -2,16 +2,16 @@ using System.Numerics;
 
 namespace TowerDefense.Core;
 
-public enum Res { Gold = 0, Wood = 1, Stone = 2, Metal = 3 }
+public enum Res { Gold = 0, Wood = 1, Stone = 2, Metal = 3, Essence = 4 }
 
 public sealed class Resources
 {
-    public int[] V = new int[4];
+    public int[] V = new int[5];
 
     public Resources() { }
-    public Resources(int gold, int wood = 0, int stone = 0, int metal = 0)
+    public Resources(int gold, int wood = 0, int stone = 0, int metal = 0, int essence = 0)
     {
-        V[0] = gold; V[1] = wood; V[2] = stone; V[3] = metal;
+        V[0] = gold; V[1] = wood; V[2] = stone; V[3] = metal; V[4] = essence;
     }
 
     public int this[Res r] { get => V[(int)r]; set => V[(int)r] = value; }
@@ -19,20 +19,21 @@ public sealed class Resources
     public int Wood { get => V[1]; set => V[1] = value; }
     public int Stone { get => V[2]; set => V[2] = value; }
     public int Metal { get => V[3]; set => V[3] = value; }
+    public int Essence { get => V[4]; set => V[4] = value; }
 
     public bool CanAfford(Resources cost)
     {
-        for (int i = 0; i < 4; i++) if (V[i] < cost.V[i]) return false;
+        for (int i = 0; i < V.Length; i++) if (V[i] < cost.V[i]) return false;
         return true;
     }
 
-    public void Subtract(Resources c) { for (int i = 0; i < 4; i++) V[i] -= c.V[i]; }
-    public void Add(Resources c) { for (int i = 0; i < 4; i++) V[i] += c.V[i]; }
+    public void Subtract(Resources c) { for (int i = 0; i < V.Length; i++) V[i] -= c.V[i]; }
+    public void Add(Resources c) { for (int i = 0; i < V.Length; i++) V[i] += c.V[i]; }
 
     public Resources Scaled(float f)
     {
         var r = new Resources();
-        for (int i = 0; i < 4; i++) r.V[i] = (int)MathF.Round(V[i] * f);
+        for (int i = 0; i < V.Length; i++) r.V[i] = (int)MathF.Round(V[i] * f);
         return r;
     }
 
@@ -121,16 +122,16 @@ public sealed class EnemyDef
     public EnemyType Type;
     public string Name;
     public float Hp, Speed;   // speed in cells/s
-    public int Bounty, Leak;
+    public int Bounty, Leak, EssenceBounty;
     public float Radius;
     public uint Color;
 
     public static readonly EnemyDef[] All =
     {
-        new EnemyDef { Type = EnemyType.Grunt, Name = "SOLDADO", Hp = 40, Speed = 1.5f, Bounty = 5, Leak = 1, Radius = 0.28f, Color = 0xC62828 },
-        new EnemyDef { Type = EnemyType.Runner, Name = "CORREDOR", Hp = 24, Speed = 2.7f, Bounty = 4, Leak = 1, Radius = 0.22f, Color = 0xFB8C00 },
-        new EnemyDef { Type = EnemyType.Tank, Name = "BRUTO", Hp = 160, Speed = 0.95f, Bounty = 12, Leak = 2, Radius = 0.36f, Color = 0x6A1B9A },
-        new EnemyDef { Type = EnemyType.Boss, Name = "CHEFE", Hp = 900, Speed = 0.85f, Bounty = 80, Leak = 5, Radius = 0.45f, Color = 0x212121 },
+        new EnemyDef { Type = EnemyType.Grunt, Name = "SOLDADO", Hp = 40, Speed = 1.5f, Bounty = 5, Leak = 1, EssenceBounty = 1, Radius = 0.28f, Color = 0xC62828 },
+        new EnemyDef { Type = EnemyType.Runner, Name = "CORREDOR", Hp = 24, Speed = 2.7f, Bounty = 4, Leak = 1, EssenceBounty = 1, Radius = 0.22f, Color = 0xFB8C00 },
+        new EnemyDef { Type = EnemyType.Tank, Name = "BRUTO", Hp = 160, Speed = 0.95f, Bounty = 12, Leak = 2, EssenceBounty = 3, Radius = 0.36f, Color = 0x6A1B9A },
+        new EnemyDef { Type = EnemyType.Boss, Name = "CHEFE", Hp = 900, Speed = 0.85f, Bounty = 80, Leak = 5, EssenceBounty = 20, Radius = 0.45f, Color = 0x212121 },
     };
 
     public static EnemyDef Get(EnemyType t) => All[(int)t];

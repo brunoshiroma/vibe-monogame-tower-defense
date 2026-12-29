@@ -8,3 +8,4 @@
 - Valide alterações compartilhadas com `make desktop` e `make android` quando o workload Android estiver instalado.
 - Execute `dotnet test tests/TowerDefense.Tests/TowerDefense.Tests.csproj --configuration Release` para validar as regras do Core.
 - Use `make help` para consultar alvos de build e execução. Veja o `README.md` para requisitos e setup do Android.
+- Nunca altere nada no git

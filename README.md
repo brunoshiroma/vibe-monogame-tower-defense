@@ -5,7 +5,8 @@ Jogo de tower defense feito com MonoGame. Os inimigos atravessam o mapa por cami
 ## Funcionalidades
 
 - Cinco biomas com dez ondas cada; vencer uma fase libera a seguinte.
-- Coleta de madeira, pedra e metal diretamente no mapa da batalha.
+- Coleta de madeira, pedra e metal no mapa da batalha, manualmente ou com aldeões contratados.
+- Essência obtida ao derrotar inimigos, usada para contratar aldeões e armazenada entre batalhas.
 - Torres que atacam ou desviam inimigos sem permitir bloquear completamente o caminho.
 - Cidade com construções que liberam torres e melhoram dano, alcance, cadência e recursos iniciais.
 - Menu inicial para continuar o progresso salvo ou começar um novo jogo.
@@ -142,8 +143,11 @@ O emulador e a imagem do sistema são opcionais e devem ser instalados separadam
 
 - Mouse ou toque para interagir.
 - Espaço inicia a próxima onda.
+- Botão `PAUSA` ou tecla `P` pausa e retoma a batalha.
 - Teclas `1` a `4` selecionam uma torre.
-- Botão direito cancela a seleção de construção.
+- Primeiro toque em um local mostra a rota com a torre; toque novamente no mesmo local para construir.
+- Contrate aldeões com essência e use o botão de fila para clicar e arrastar sobre os nós de recursos.
+- Botão direito cancela a seleção de construção ou o modo de enfileirar coleta.
 
 ## Testes e releases
 

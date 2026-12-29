@@ -54,6 +54,30 @@ public class CoreTests
     }
 
     [Fact]
+    public void BuildPreviewShowsNewRouteWithoutPlacingTower()
+    {
+        var battle = NewBattle();
+        bool found = false;
+        List<(int X, int Y)> route = null;
+        int buildX = -1, buildY = -1;
+
+        for (int x = 0; x < GameMap.Width && !found; x++)
+            for (int y = 0; y < GameMap.Height && !found; y++)
+                if (battle.PreviewBuild(TowerType.Wall, x, y, out route) == BuildResult.Ok)
+                {
+                    buildX = x;
+                    buildY = y;
+                    found = true;
+                }
+
+        Assert.True(found);
+        Assert.Equal(battle.Map.Spawn, route[0]);
+        Assert.Equal(battle.Map.Goal, route[^1]);
+        Assert.Null(battle.Map.Towers[buildX, buildY]);
+        Assert.True(battle.Map.Reachable(battle.Map.Spawn));
+    }
+
+    [Fact]
     public void UndefendedWavesLeakAndDefendedKill()
     {
         var undefended = NewBattle();
@@ -71,6 +95,7 @@ public class CoreTests
         defended.StartWave();
         for (int i = 0; i < 60 * 90 && defended.WaveInProgress; i++) defended.Update(1f / 60);
         Assert.True(defended.Kills > 0);
+        Assert.True(defended.Stock.Essence > 0);
         Assert.Equal(Battle.StartLives, defended.Lives);
     }
 
@@ -82,6 +107,48 @@ public class CoreTests
         int before = battle.Stock[n.Resource];
         while (battle.Map.Nodes[n.X, n.Y] != null) battle.Harvest(n.X, n.Y);
         Assert.True(battle.Stock[n.Resource] > before);
+    }
+
+    [Fact]
+    public void HiredVillagerAutomaticallyHarvestsAssignedNode()
+    {
+        var battle = NewBattle();
+        battle.Stock.Essence = Battle.VillagerEssenceCost;
+        var node = battle.Map.Nodes.Cast<ResourceNode>().First(n => n != null);
+        int before = battle.Stock[node.Resource];
+
+        Assert.True(battle.HireVillager());
+        Assert.Equal(0, battle.Stock.Essence);
+        Assert.True(battle.AssignVillager(node));
+        for (int i = 0; i < 60 * 6; i++) battle.Update(1f / 60);
+
+        Assert.True(battle.Stock[node.Resource] > before);
+        Assert.Null(battle.Villagers[0].Target);
+        Assert.Equal(1, battle.AvailableVillagers);
+        Assert.False(battle.CanHireVillager);
+        var nextNode = battle.Map.Nodes.Cast<ResourceNode>().First(n => n != null);
+        Assert.True(battle.AssignVillager(nextNode));
+    }
+
+    [Fact]
+    public void VillagerCollectionQueueKeepsDragOrder()
+    {
+        var battle = NewBattle();
+        battle.Stock.Essence = Battle.VillagerEssenceCost;
+        var nodes = battle.Map.Nodes.Cast<ResourceNode>().Where(n => n != null).Take(3).ToArray();
+        Assert.Equal(3, nodes.Length);
+        Assert.True(battle.HireVillager());
+
+        Assert.True(battle.QueueCollection(nodes[0].X, nodes[0].Y));
+        Assert.True(battle.QueueCollection(nodes[1].X, nodes[1].Y));
+        Assert.True(battle.QueueCollection(nodes[2].X, nodes[2].Y));
+        Assert.False(battle.QueueCollection(nodes[1].X, nodes[1].Y));
+        Assert.Same(nodes[0], battle.Villagers[0].Target);
+        Assert.Equal(2, battle.QueuedCollectionCount);
+
+        for (int i = 0; i < 60 * 6; i++) battle.Update(1f / 60);
+        Assert.Same(nodes[1], battle.Villagers[0].Target);
+        Assert.Equal(1, battle.QueuedCollectionCount);
     }
 
     [Fact]
@@ -98,6 +165,22 @@ public class CoreTests
         var loaded = City.FromJson(city.ToJson());
         Assert.Equal(city.Levels, loaded.Levels);
         Assert.Equal(city.Stock.V, loaded.Stock.V);
+    }
+
+    [Fact]
+    public void OldSavesLoadWithEssenceAndEssenceCarriesBetweenBattles()
+    {
+        var oldSave = """{"Levels":[1,1,0,0,0,0,0],"Stock":[200,60,40,10],"Citizens":5,"Completed":[false,false,false,false,false]}""";
+        var city = City.FromJson(oldSave);
+        Assert.Equal(0, city.Stock.Essence);
+        Assert.Equal(5, city.Stock.V.Length);
+
+        city.Stock.Essence = 6;
+        var bonuses = city.PrepareBattle(out _);
+        Assert.Equal(6, bonuses.StartResources.Essence);
+        Assert.Equal(0, city.Stock.Essence);
+        city.ApplyResult(Biome.Forest, false, new Resources(0, 0, 0, 0, 4));
+        Assert.Equal(2, city.Stock.Essence);
     }
 
     [Fact]
