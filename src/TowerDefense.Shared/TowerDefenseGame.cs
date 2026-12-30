@@ -30,6 +30,7 @@ public class TowerDefenseGame : Game
     float _saveTimer;
     string _preferencesPath;
     readonly Action<int, int> _vibrate;
+    readonly Func<string, bool> _openUrl;
 
     public City City;
     public GamePreferences Preferences { get; private set; } = new();
@@ -37,9 +38,10 @@ public class TowerDefenseGame : Game
     public bool HasSave { get; private set; }
     public bool KeyPressed(Keys k) => _kb.IsKeyDown(k) && _prevKb.IsKeyUp(k);
 
-    public TowerDefenseGame(Action<int, int> vibrate = null)
+    public TowerDefenseGame(Action<int, int> vibrate = null, Func<string, bool> openUrl = null)
     {
         _vibrate = vibrate;
+        _openUrl = openUrl;
         _gdm = new GraphicsDeviceManager(this)
         {
             PreferredBackBufferWidth = Gfx.W,
@@ -85,6 +87,8 @@ public class TowerDefenseGame : Game
     }
 
     public void SavePreferences() => Preferences.Save(_preferencesPath);
+
+    public bool OpenUrl(string url) => _openUrl?.Invoke(url) ?? false;
 
     public void StartNewGame()
     {

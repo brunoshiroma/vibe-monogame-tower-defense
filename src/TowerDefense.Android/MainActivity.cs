@@ -24,7 +24,7 @@ public class MainActivity : AndroidGameActivity
     protected override void OnCreate(Bundle bundle)
     {
         base.OnCreate(bundle);
-        _game = new TowerDefenseGame(Vibrate);
+        _game = new TowerDefenseGame(Vibrate, OpenUrl);
         SetContentView((View)_game.Services.GetService(typeof(View)));
         HideSystemBars();
         _game.Run();
@@ -69,5 +69,18 @@ public class MainActivity : AndroidGameActivity
             vibrator.Vibrate(VibrationEffect.CreateOneShot(duration, amplitude));
         else
             vibrator.Vibrate(duration);
+    }
+
+    bool OpenUrl(string url)
+    {
+        try
+        {
+            StartActivity(new Intent(Intent.ActionView, global::Android.Net.Uri.Parse(url)));
+            return true;
+        }
+        catch (ActivityNotFoundException)
+        {
+            return false;
+        }
     }
 }

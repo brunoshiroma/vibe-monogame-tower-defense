@@ -69,6 +69,9 @@ public sealed class MainMenuScreen : Screen
             G.SavePreferences();
         }
 
+        if (ui.Button(new Rectangle(948, 558, 100, 54), preferences.Text("about"), Ui.PanelLight, scale: 2))
+            G.Go(new AboutScreen(G));
+
         if (ui.Drawing && preferences.Warning.Length > 0)
             g.TextCentered(preferences.Warning, new Rectangle(250, 612, 780, 20), 1, new Color(255, 130, 110));
     }

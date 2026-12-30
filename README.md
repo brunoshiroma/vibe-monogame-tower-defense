@@ -10,6 +10,7 @@ Jogo de tower defense feito com MonoGame. Os inimigos atravessam o mapa por cami
 - Torres que atacam ou desviam inimigos sem permitir bloquear completamente o caminho.
 - Cidade com construções que liberam torres e melhoram dano, alcance, cadência e recursos iniciais.
 - Menu inicial para continuar o progresso salvo ou começar um novo jogo.
+- Tela "Sobre" com link para o repositório, links às licenças open source das dependências, versão da tag de release e data/hora UTC do build.
 - Opções de som, vibração e idioma (pt-br, en, es), armazenadas nas configurações locais.
 - Efeitos sonoros próprios para ataques das torres, impactos e chegada de inimigos à base, com vibração correspondente no Android ou em controles compatíveis no Desktop. Som e vibração podem ser ativados separadamente.
 - No Android, o jogo usa tela cheia imersiva; deslize a partir da borda para mostrar temporariamente as barras do sistema.
@@ -160,3 +161,5 @@ dotnet test tests/TowerDefense.Tests/TowerDefense.Tests.csproj --configuration R
 ```
 
 Pull requests executam os testes e builds Desktop/Android no GitHub Actions. Ao enviar uma tag começando com `v` (por exemplo, `v1.0.0`), o workflow cria uma release (ou usa a já existente para a tag) com pacotes para Linux x64/ARM64, Windows x64/ARM64 e Android. Os pacotes nativos SDL/OpenAL usados pelo Desktop incluem as arquiteturas x64 e ARM64.
+
+Na release Android, a tag deve seguir `vMAJOR.MINOR.PATCH` (sem sufixos); o nome da versão é derivado dela, sem o `v`, e o `versionCode` é calculado como `MAJOR * 1.000.000 + MINOR * 1.000 + PATCH`, para que versões mais novas tenham códigos Android maiores. O mapeamento aceita `MINOR` e `PATCH` até 999, respeitando o limite de `versionCode` do Android.

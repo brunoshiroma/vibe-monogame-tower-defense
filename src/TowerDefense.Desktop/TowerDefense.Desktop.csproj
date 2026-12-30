@@ -9,7 +9,13 @@
     <RootNamespace>TowerDefense</RootNamespace>
     <PublishReadyToRun>false</PublishReadyToRun>
     <TieredPGO>true</TieredPGO>
+    <GameVersion Condition="'$(GameVersion)' == ''">$(Version)</GameVersion>
+    <BuildDateUtc Condition="'$(BuildDateUtc)' == ''">$([System.DateTime]::UtcNow.ToString('yyyy-MM-dd HH:mm:ss'))</BuildDateUtc>
   </PropertyGroup>
+  <ItemGroup>
+    <AssemblyMetadata Include="GameVersion" Value="$(GameVersion)" />
+    <AssemblyMetadata Include="BuildDateUtc" Value="$(BuildDateUtc)" />
+  </ItemGroup>
   <ItemGroup>
     <PackageReference Include="MonoGame.Framework.DesktopGL" Version="3.8.4" />
     <PackageReference Include="MonoGame.Library.OpenAL" Version="1.25.2.2" />

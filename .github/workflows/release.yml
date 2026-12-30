@@ -9,8 +9,44 @@ permissions:
   contents: read
 
 jobs:
+  version:
+    name: Derive release version
+    runs-on: ubuntu-latest
+    outputs:
+      display_version: ${{ steps.version.outputs.display_version }}
+      version_code: ${{ steps.version.outputs.version_code }}
+    steps:
+      - name: Derive version from tag
+        id: version
+        env:
+          RELEASE_TAG: ${{ github.ref_name }}
+        run: |
+          python3 - <<'PY'
+          import os
+          import re
+          import sys
+
+          tag = os.environ["RELEASE_TAG"]
+          match = re.fullmatch(r"v(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)\.(0|[1-9][0-9]*)", tag)
+          if match is None:
+              sys.exit(f"Release tag must use vMAJOR.MINOR.PATCH format without suffixes: {tag}")
+
+          major, minor, patch = map(int, match.groups())
+          if minor > 999 or patch > 999:
+              sys.exit("Android version mapping supports MINOR and PATCH values up to 999.")
+
+          version_code = major * 1_000_000 + minor * 1_000 + patch
+          if not 1 <= version_code <= 2_100_000_000:
+              sys.exit(f"Derived Android versionCode is outside Android's supported range: {version_code}")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as output:
+              output.write(f"display_version={tag[1:]}\n")
+              output.write(f"version_code={version_code}\n")
+          PY
+
   desktop:
     name: Publish desktop (${{ matrix.rid }})
+    needs: version
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -30,7 +66,7 @@ jobs:
           dotnet-version: 8.0.x
 
       - name: Publish desktop
-        run: dotnet publish src/TowerDefense.Desktop/TowerDefense.Desktop.csproj --configuration Release --runtime ${{ matrix.rid }} --self-contained true --output publish/${{ matrix.rid }}
+        run: dotnet publish src/TowerDefense.Desktop/TowerDefense.Desktop.csproj --configuration Release --runtime ${{ matrix.rid }} --self-contained true --output publish/${{ matrix.rid }} -p:GameVersion="${{ needs.version.outputs.display_version }}"
 
       - name: Archive desktop publish
         run: python3 -c "import shutil; shutil.make_archive('TowerDefense-${{ matrix.rid }}', 'zip', root_dir='publish/${{ matrix.rid }}')"
@@ -44,6 +80,7 @@ jobs:
 
   android:
     name: Publish Android APK
+    needs: version
     runs-on: ubuntu-latest
     steps:
       - name: Check out source
@@ -64,7 +101,7 @@ jobs:
         run: make setup-android
 
       - name: Build Android APK
-        run: make android
+        run: make android ANDROID_DISPLAY_VERSION="${{ needs.version.outputs.display_version }}" ANDROID_VERSION="${{ needs.version.outputs.version_code }}"
 
       - name: Stage Android artifact
         run: |

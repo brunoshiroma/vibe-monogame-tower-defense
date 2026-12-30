@@ -5,6 +5,8 @@ DESKTOP_PROJECT := src/TowerDefense.Desktop/TowerDefense.Desktop.csproj
 ANDROID_PROJECT := src/TowerDefense.Android/TowerDefense.Android.csproj
 ANDROID_SDK_DIR ?= $(if $(ANDROID_HOME),$(ANDROID_HOME),$(HOME)/Android/Sdk)
 JAVA_SDK_DIR ?= $(if $(JAVA_HOME),$(JAVA_HOME),$(HOME)/.dotnet/java)
+ANDROID_DISPLAY_VERSION ?= 1.0
+ANDROID_VERSION ?= 1
 
 .PHONY: all desktop android setup-android run-desktop clean help
 
@@ -14,7 +16,7 @@ desktop:
 	$(DOTNET) build "$(DESKTOP_PROJECT)" --configuration "$(CONFIGURATION)"
 
 android:
-	$(DOTNET) build "$(ANDROID_PROJECT)" --configuration "$(CONFIGURATION)" -p:AndroidSdkDirectory="$(ANDROID_SDK_DIR)" -p:JavaSdkDirectory="$(JAVA_SDK_DIR)"
+	$(DOTNET) build "$(ANDROID_PROJECT)" --configuration "$(CONFIGURATION)" -p:AndroidSdkDirectory="$(ANDROID_SDK_DIR)" -p:JavaSdkDirectory="$(JAVA_SDK_DIR)" -p:ApplicationDisplayVersion="$(ANDROID_DISPLAY_VERSION)" -p:ApplicationVersion="$(ANDROID_VERSION)" -p:GameVersion="$(ANDROID_DISPLAY_VERSION)"
 
 setup-android:
 	$(DOTNET) workload install android
