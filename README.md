@@ -12,6 +12,7 @@ Jogo de tower defense feito com MonoGame. Os inimigos atravessam o mapa por cami
 - Menu inicial para continuar o progresso salvo ou começar um novo jogo.
 - Opções de som, vibração e idioma (pt-br, en, es), armazenadas nas configurações locais.
 - Efeitos sonoros próprios para ataques das torres, impactos e chegada de inimigos à base, com vibração correspondente no Android ou em controles compatíveis no Desktop. Som e vibração podem ser ativados separadamente.
+- No Android, o jogo usa tela cheia imersiva; deslize a partir da borda para mostrar temporariamente as barras do sistema.
 - Salvamento automático do progresso em `save.json`; preferências em `settings.json`, ambos em `LocalApplicationData`.
 
 ## Tecnologias

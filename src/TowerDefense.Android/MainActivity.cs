@@ -11,6 +11,7 @@ namespace TowerDefense.Android;
 
 [Activity(
     Label = "Tower Defense",
+    Theme = "@android:style/Theme.Material.NoActionBar",
     MainLauncher = true,
     AlwaysRetainTaskState = true,
     LaunchMode = LaunchMode.SingleInstance,
@@ -25,7 +26,35 @@ public class MainActivity : AndroidGameActivity
         base.OnCreate(bundle);
         _game = new TowerDefenseGame(Vibrate);
         SetContentView((View)_game.Services.GetService(typeof(View)));
+        HideSystemBars();
         _game.Run();
+    }
+
+    public override void OnWindowFocusChanged(bool hasFocus)
+    {
+        base.OnWindowFocusChanged(hasFocus);
+        if (hasFocus) HideSystemBars();
+    }
+
+    void HideSystemBars()
+    {
+        if (OperatingSystem.IsAndroidVersionAtLeast(30))
+        {
+            var controller = Window.InsetsController;
+            if (controller != null)
+            {
+                controller.SystemBarsBehavior = (int)WindowInsetsControllerBehavior.ShowTransientBarsBySwipe;
+                controller.Hide(WindowInsets.Type.SystemBars());
+            }
+        }
+        else
+        {
+#pragma warning disable CS0618
+            Window.DecorView.SystemUiVisibility = (StatusBarVisibility)(
+                SystemUiFlags.Fullscreen | SystemUiFlags.HideNavigation | SystemUiFlags.ImmersiveSticky
+                | SystemUiFlags.LayoutFullscreen | SystemUiFlags.LayoutHideNavigation | SystemUiFlags.LayoutStable);
+#pragma warning restore CS0618
+        }
     }
 
     void Vibrate(int duration, int amplitude)

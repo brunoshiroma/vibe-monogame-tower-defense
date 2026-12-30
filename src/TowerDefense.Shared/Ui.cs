@@ -53,8 +53,8 @@ public sealed class Ui
     public static readonly Color Green = new Color(46, 125, 50);
     public static readonly Color Gold = Gfx.Hex(0xFFD54F);
 
-    public static readonly uint[] ResColors = { 0xFFD54F, 0x8D6E43, 0xB0B0B0, 0x81D4FA, 0xCE93D8 };
-    public static readonly string[] ResNames = { "OURO", "MADEIRA", "PEDRA", "METAL", "ESSENCIA" };
+    public static readonly uint[] ResColors = { 0xFFD54F, 0x8D6E43, 0xB0B0B0, 0x81D4FA, 0xCE93D8, 0x8BC34A };
+    public static readonly string[] ResNames = { "OURO", "MADEIRA", "PEDRA", "METAL", "ESSENCIA", "COMIDA" };
 
     public bool Clicked(Rectangle r) => !Drawing && !Consumed && P.Pressed && r.Contains(P.Pos);
 
@@ -99,6 +99,11 @@ public sealed class Ui
                 G.Line(new Vector2(x + size / 2f, y + size), new Vector2(x, y + size / 2f), size / 4f, c);
                 G.Line(new Vector2(x, y + size / 2f), new Vector2(x + size / 2f, y), size / 4f, c);
                 G.Circle(new Vector2(x + size / 2f, y + size / 2f), size / 4f, Color.Lerp(c, Color.White, 0.4f));
+                break;
+            case Res.Food:
+                G.Line(new Vector2(x + size / 2f, y + size), new Vector2(x + size / 2f, y), size / 4f, c);
+                G.Line(new Vector2(x + size / 2f, y + size * 0.65f), new Vector2(x + size * 0.18f, y + size * 0.35f), size / 4f, c);
+                G.Line(new Vector2(x + size / 2f, y + size * 0.45f), new Vector2(x + size * 0.82f, y + size * 0.15f), size / 4f, c);
                 break;
             default:
                 G.Rect(x + size * 0.1f, y + size * 0.1f, size * 0.8f, size * 0.8f, c);

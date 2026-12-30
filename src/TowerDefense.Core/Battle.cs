@@ -52,6 +52,7 @@ public sealed class Battle
     public bool WaveInProgress => _queue.Count > 0 || Enemies.Count > 0;
     public bool CanStartWave => State == BattleState.Playing && Wave < TotalWaves;
     public int PendingSpawns => _queue.Count;
+    public IEnumerable<EnemyType> PendingEnemyTypes => _queue;
     public int AvailableVillagers => Villagers.Count(v => v.Target == null);
     public int QueuedCollectionCount => _collectionQueue.Count;
     public IEnumerable<ResourceNode> QueuedCollection => _collectionQueue;
@@ -110,13 +111,64 @@ public sealed class Battle
         for (int i = 0; i < 4 + n * 2; i++) list.Add(EnemyType.Grunt);
         if (n >= 3) for (int i = 0; i < n; i++) list.Add(EnemyType.Runner);
         if (n >= 5) for (int i = 0; i < n - 3; i++) list.Add(EnemyType.Tank);
-        if (n == TotalWaves) list.Add(EnemyType.Boss);
+        list.Add(Biome.ScenarioEnemy);
+        if (n == TotalWaves)
+        {
+            list.Add(EnemyType.Boss);
+            list.Add(Biome.ScenarioBoss);
+        }
         for (int i = list.Count - 1; i > 0; i--)
         {
             int j = _rng.Next(i + 1);
             (list[i], list[j]) = (list[j], list[i]);
         }
         foreach (var t in list) _queue.Enqueue(t);
+        AddRoundResources();
+    }
+
+    void AddRoundResources()
+    {
+        int target = 2 + Wave / 2;
+        int added = 0;
+        for (int attempt = 0; attempt < target * 20 && added < target; attempt++)
+        {
+            int x = _rng.Next(1, GameMap.Width - 1), y = _rng.Next(GameMap.Height);
+            if (Map.IsSpecial(x, y) || Map.Blocked(x, y)) continue;
+            if (Enemies.Any(e => e.Alive && Math.Abs(e.CellX - x) <= 1 && Math.Abs(e.CellY - y) <= 1)) continue;
+
+            var n = new ResourceNode
+            {
+                X = x,
+                Y = y,
+                Kind = RandomNodeKind(),
+                Variant = _rng.Next(4),
+                Yield = _rng.Next(4, 8),
+            };
+            Map.Nodes[x, y] = n;
+            var field = Map.ComputeField();
+            bool reachable = float.IsFinite(field[Map.Spawn.X, Map.Spawn.Y])
+                && Enemies.Where(e => e.Alive).All(e =>
+                {
+                    int ex = Math.Clamp(e.CellX, 0, GameMap.Width - 1);
+                    int ey = Math.Clamp(e.CellY, 0, GameMap.Height - 1);
+                    return float.IsFinite(field[ex, ey]);
+                });
+            if (reachable)
+            {
+                Map.Field = field;
+                added++;
+            }
+            else Map.Nodes[x, y] = null;
+        }
+    }
+
+    NodeKind RandomNodeKind()
+    {
+        float total = Biome.TreeDensity + Biome.RockDensity + Biome.OreDensity;
+        float roll = (float)_rng.NextDouble() * total;
+        if (roll < Biome.TreeDensity) return NodeKind.Tree;
+        if (roll < Biome.TreeDensity + Biome.RockDensity) return NodeKind.Rock;
+        return NodeKind.Ore;
     }
 
     float HpScale => (1f + 0.15f * (Wave - 1)) * Biome.EnemyHp * (1f + 0.2f * _biomeIndex);

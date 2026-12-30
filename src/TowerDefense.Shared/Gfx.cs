@@ -122,6 +122,10 @@ public sealed class Gfx
     public void Circle(Vector2 center, float radius, Color c) =>
         Sb.Draw(_circle, new Rectangle((int)(center.X - radius), (int)(center.Y - radius), (int)(radius * 2), (int)(radius * 2)), c);
 
+    public void Ellipse(Vector2 center, float radiusX, float radiusY, Color c) =>
+        Sb.Draw(_circle, new Rectangle((int)(center.X - radiusX), (int)(center.Y - radiusY),
+            (int)(radiusX * 2), (int)(radiusY * 2)), c);
+
     public void Ring(Vector2 center, float radius, Color c, float thickness = 2f)
     {
         const int seg = 48;

@@ -330,9 +330,9 @@ public sealed class BattleScreen : Screen
         if (!ui.Drawing) return;
         var g = ui.G;
         g.Rect(0, 0, Gfx.W, 60, Ui.Panel);
-        for (int i = 0; i < _b.Stock.V.Length; i++)
+        for (int i = 0; i < (int)Res.Food; i++)
         {
-            float x = 16 + i * 112;
+            float x = 16 + i * 96;
             ui.Icon((Res)i, x, 18, 24);
             g.Text(_b.Stock.V[i].ToString(), x + 32, 22, 2, Color.White, true);
         }
@@ -481,6 +481,10 @@ public sealed class BattleScreen : Screen
             var col = Gfx.Hex(e.Def.Color);
             if (e.SlowTime > 0) col = Color.Lerp(col, new Color(100, 200, 255), 0.6f);
             g.Circle(c, r, col);
+            if (e.Def.Type is EnemyType.Boss or EnemyType.ForestTreant or EnemyType.CaveBehemoth
+                or EnemyType.TundraYeti or EnemyType.DesertWyrm or EnemyType.CaatingaColossus
+                or EnemyType.EvilMage or EnemyType.PossessedExecutioner or EnemyType.MagmaMonster)
+                g.Ring(c, r + 4, Ui.Gold, 2);
             g.Circle(c + new Vector2(e.Heading.X, e.Heading.Y) * r * 0.45f, r * 0.35f, Color.White * 0.9f);
             float w = Math.Max(16, r * 2);
             g.Rect(c.X - w / 2, c.Y - r - 7, w, 4, Color.Black * 0.7f);

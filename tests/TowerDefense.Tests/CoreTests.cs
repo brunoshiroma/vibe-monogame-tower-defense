@@ -238,7 +238,8 @@ public class CoreTests
         var oldSave = """{"Levels":[1,1,0,0,0,0,0],"Stock":[200,60,40,10],"Citizens":5,"Completed":[false,false,false,false,false]}""";
         var city = City.FromJson(oldSave);
         Assert.Equal(0, city.Stock.Essence);
-        Assert.Equal(5, city.Stock.V.Length);
+        Assert.Equal(0, city.Level(BuildingType.Farm));
+        Assert.Equal(6, city.Stock.V.Length);
 
         city.Stock.Essence = 6;
         var bonuses = city.PrepareBattle(out _);
@@ -246,6 +247,68 @@ public class CoreTests
         Assert.Equal(0, city.Stock.Essence);
         city.ApplyResult(Biome.Forest, false, new Resources(0, 0, 0, 0, 4));
         Assert.Equal(2, city.Stock.Essence);
+    }
+
+    [Fact]
+    public void FarmProducesFoodAndAddsGoldIncome()
+    {
+        var city = new City();
+        Assert.True(city.Upgrade(BuildingType.Farm));
+        float goldRate = city.GoldPerSecond;
+        int goldBefore = city.Stock.Gold;
+
+        city.Update(10f);
+
+        Assert.True(city.Stock.Food > 0);
+        Assert.True(goldRate > 1f);
+        Assert.True(city.Stock.Gold > goldBefore);
+    }
+
+    [Theory]
+    [InlineData(Biome.Forest, EnemyType.ForestScout, EnemyType.ForestTreant)]
+    [InlineData(Biome.Cave, EnemyType.CaveCrawler, EnemyType.CaveBehemoth)]
+    [InlineData(Biome.Tundra, EnemyType.TundraWarg, EnemyType.TundraYeti)]
+    [InlineData(Biome.Desert, EnemyType.DesertRaider, EnemyType.DesertWyrm)]
+    [InlineData(Biome.Caatinga, EnemyType.CaatingaStalker, EnemyType.CaatingaColossus)]
+    [InlineData(Biome.Castle, EnemyType.CastleGuard, EnemyType.EvilMage)]
+    [InlineData(Biome.Dungeon, EnemyType.DungeonPrisoner, EnemyType.PossessedExecutioner)]
+    [InlineData(Biome.Volcano, EnemyType.MagmaImp, EnemyType.MagmaMonster)]
+    public void WavesAddBiomeEnemiesAndRoundResources(Biome biome, EnemyType normal, EnemyType boss)
+    {
+        var battle = NewBattle(biome);
+        int before = battle.Map.Nodes.Cast<ResourceNode>().Count(n => n != null);
+
+        battle.StartWave();
+
+        Assert.Contains(normal, battle.PendingEnemyTypes);
+        Assert.DoesNotContain(boss, battle.PendingEnemyTypes);
+        Assert.True(battle.Map.Nodes.Cast<ResourceNode>().Count(n => n != null) > before);
+        Assert.True(battle.Map.Reachable(battle.Map.Spawn));
+
+        battle.Wave = Battle.TotalWaves - 1;
+        battle.StartWave();
+
+        Assert.Contains(EnemyType.Boss, battle.PendingEnemyTypes);
+        Assert.Contains(boss, battle.PendingEnemyTypes);
+        Assert.True(battle.Map.Reachable(battle.Map.Spawn));
+    }
+
+    [Fact]
+    public void ExpandingPhasesPreservesLegacyCompletionProgress()
+    {
+        var oldSave = """{"Levels":[1,1,0,0,0,0,0,0],"Stock":[200,60,40,10,0,3],"Citizens":5,"Completed":[true,false,true,false,true]}""";
+
+        var city = City.FromJson(oldSave);
+
+        Assert.Equal(8, city.Completed.Length);
+        Assert.True(city.Completed[0]);
+        Assert.True(city.Completed[2]);
+        Assert.True(city.Completed[4]);
+        Assert.False(city.Completed[5]);
+        Assert.False(city.Completed[6]);
+        Assert.False(city.Completed[7]);
+        Assert.True(city.IsUnlocked(Biome.Castle));
+        Assert.False(city.IsUnlocked(Biome.Dungeon));
     }
 
     [Fact]
